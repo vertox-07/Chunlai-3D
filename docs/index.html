@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>春来高中 · 清晰漫游版 19</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23102329%22/%3E%3Cpath d=%22M8 25L32 10L56 25V29H8ZM13 33H21V47H13ZM28 33H36V47H28ZM43 33H51V47H43ZM8 50H56V55H8Z%22 fill=%22%23a4f2d8%22/%3E%3C/svg%3E">
 <meta name="description" content="虞城春来高级中学 3D 校园漫游。自由探索教学楼、操场与校门，切换晴昼、夕阳、夜景与雪景。">
 <meta property="og:image" content="https://vertox-07.github.io/Chunlai-3D/sunset.png">
 <style>

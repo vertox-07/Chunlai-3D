@@ -15,7 +15,9 @@
 
 ## 模型与本地运行
 
-下载或克隆仓库后，在项目根目录运行 `node extract.cjs`，即可无损还原 `Chunlai-18.glb`。脚本会校验 SHA-256，已有同名文件时会停止。
+[直接下载完整 GLB 模型（242 MB）](https://github.com/vertox-07/Chunlai-3D/releases/download/v19/Chunlai-18.glb)，可导入 Blender。
+
+也可以下载或克隆仓库，在项目根目录运行 `node extract.cjs`，即可无损还原 `Chunlai-18.glb`。脚本会校验 SHA-256，已有同名文件时会停止。
 
 `docs/` 是 GitHub Pages 的静态站点。可直接用本地 HTTP 服务器预览，例如在项目根目录运行 `python -m http.server 8000 --directory docs`，然后打开 [localhost:8000](http://localhost:8000/)。
 
