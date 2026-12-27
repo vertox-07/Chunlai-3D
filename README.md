@@ -4,7 +4,7 @@
 
 [![春来高中操场与教学楼的晚霞，点击进入漫游](docs/sunset.png)](https://vertox-07.github.io/Chunlai-3D/#Sunset)
 
-虞城春来高级中学的交互式 3D 模型。第 19 版漫游沿用第 18 版校园模型，提供晴昼、夕阳、雪景和夜景。首次打开需下载约 107 MB，建议使用开启硬件加速的桌面版 Chrome 或 Edge。
+虞城春来高级中学的交互式 3D 模型。第 19 版提供晴昼、夕阳、雪景和夜景。首次打开需下载约 107 MB，建议使用开启硬件加速的桌面版 Chrome 或 Edge。
 
 ## 漫游操作
 
@@ -15,9 +15,9 @@
 
 ## 模型与本地运行
 
-[直接下载完整 GLB 模型（242 MB）](https://github.com/vertox-07/Chunlai-3D/releases/download/v19/Chunlai-18.glb)，可导入 Blender。
+[直接下载完整 GLB 模型（242 MB）](https://github.com/vertox-07/Chunlai-3D/releases/download/v19/Chunlai-19.glb)，可导入 Blender。
 
-也可以下载或克隆仓库，在项目根目录运行 `node extract.cjs`，即可无损还原 `Chunlai-18.glb`。脚本会校验 SHA-256，已有同名文件时会停止。
+也可以下载或克隆仓库，在项目根目录运行 `node extract.cjs`，即可无损还原 `Chunlai-19.glb`。脚本会校验 SHA-256，已有同名文件时会停止。
 
 `docs/` 是 GitHub Pages 的静态站点。可直接用本地 HTTP 服务器预览，例如在项目根目录运行 `python -m http.server 8000 --directory docs`，然后打开 [localhost:8000](http://localhost:8000/)。
 
