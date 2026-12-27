@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "esbuild": "^0.25.10",
+    "three": "^0.180.0"
+  },
+  "name": "chunlai-3d",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "extract": "node extract.cjs"
+  }
+}
