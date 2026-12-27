@@ -1,0 +1,74 @@
+{
+  "sha256": "2ec39b48c854310ffbb03e3c25d0fce9f9cd44097a84a9ffb0d1c101ac9ed271",
+  "bytes": 242068988,
+  "parts": [
+    {
+      "file": "campus-01.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-02.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-03.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-04.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-05.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-06.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-07.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-08.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-09.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-10.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-11.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-12.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-13.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-14.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-15.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-16.bin",
+      "bytes": 6291456
+    },
+    {
+      "file": "campus-17.bin",
+      "bytes": 6135139
+    }
+  ]
+}
