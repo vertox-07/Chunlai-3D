@@ -1,36 +1,39 @@
+import {loadCampus} from './load.mjs';
+import drift23 from './snow.json' with {type:'json'};
+let driftMesh23
+import {flight,poses,tourNames,seconds} from './aerial.mjs';
+const spring23=[]
 // Adapted from https://github.com/Shanguier/zykj-3d/tree/main/viewer
 // Copyright (c) 2026 ZYKJ-3D Contributors. MIT license in LICENSE-ZYKJ.txt.
 
-import {encodeTour} from "./movie.mjs";
+
 import {fogStrength,detail,atmosphere,createSurvey,positionSun,createFinish,createSnowfall,createPathLights} from './surfaces.mjs';
-import yard from './yard.json' with {type:'json'};
-import matchedRefs from './survey.json' with {type:'json'};
-import original from './points.json' with {type:'json'};
-import {places,lakeSpot,lakeNames,poses,seconds,tourNames,photoStops} from './route.mjs';
+// Look-at, camera position and vertical field of view in campus coordinates.
+const places=[
+ ['全景',-8,85,109,-310,294,39,2],
+ ['校门内',2.84,-26.6,2.85,-14.72,2.45,48,2.76],
+ ['创新楼前',-53.28,38.8,-60,67.4,16,59,4.68],
+ ['中心花园',27.5,36.5,23,-12.5,42,36.7,1],
+ ['操场南侧',-17,73,17,48.4,22.4,53,4.96],
+ ['东宿舍区',4,189.3,.85,148.4,8.15,44,5.89],
+ ['四号楼',96.3,-3.21,81.3,-7.55,5.83,52,4.52]
+];
+const lakeNames={day:1,warm:1,snow:1,night:1};
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import {loadCampus} from './load.mjs';
 
 const $ = id => document.getElementById(id);
 const ui = $('stage');
 const point = (x,y,z=0) => new T.Vector3(x,z,-y);
 const people16=[],treeGroups=[], targets=[], trees=[], district=[], plaques=[], labels=[];
 let labelOn=false,selected=0;
-const model={poses};
+
 const cam = new T.PerspectiveCamera(49, 1, 0.25, 11000);
 const scene = new T.Scene();
 scene.background = new T.Color(0xc9dfed);
 
-const renderer = createRenderer();
-function createRenderer(){
- try {
-  return new T.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' });
- } catch(error) {
-  $('loadState').textContent='需要 WebGL 2。请开启硬件加速后刷新，或使用桌面版 Chrome / Edge。'
-  $('meter').hidden=true
-  throw error
- }
-}
+// Standard depth lets the GPU reject occluded fragments before evaluating the campus materials.
+const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.04;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65));
@@ -66,7 +69,7 @@ const flakes = createSnowfall(scene);
 const pathLights = createPathLights(scene);
 const finish = createFinish(renderer, scene, cam, flakes);
 
-let steady=true, exporting=false, cancelExport=false, baking=false;
+let steady=true, baking=false;
 try{$('fog').value=localStorage.getItem('chunlai19-fog')??18}catch{}
 function setFog(){
  fogStrength.value=Number($('fog').value)/100;
@@ -81,36 +84,28 @@ const laneLights = [[-46.257,7.702,3.85,0xffcf90],[-48.91,11.022,3.41,0xbad8ff],
   light.position.set(x,z,-y);scene.add(light);
   return light;
 });
-const references=[...original,...Array(17).fill(null),...matchedRefs];
-let beforeLane;
-function updateLane(ref){
-  if(ref?.id==='passage'){
-    beforeLane??=mood;
-    mood='night';
-    lighting();
-  }else if(beforeLane){
-    mood=beforeLane;
-    beforeLane=undefined;
-    lighting();
-  }
-}
+
 $('twilight').onclick=()=>$(mood==='night'?'day':'night').click();
 function lighting() {
   $('twilight').textContent=mood==='night'?'切到白天':'切到夜景';
-  for(const l of laneLights)l.visible=mood==='night';
+  // Three.js includes the number of visible lights in every material's shader key.
+  // Keep the three passage lights in the scene across all lighting presets.
+  for(const l of laneLights)l.intensity=mood==='night'?12:0;
   setLight(mood);
+  if(driftMesh23){
+   const snow=mood==='snow'
+   if(driftMesh23.visible!==snow)survey.invalidate()
+   driftMesh23.visible=snow
+   for(const m of spring23)m.visible=!snow
+  }
   document.body.dataset.light = mood;
   for (const b of $('lighting').children) b.setAttribute('aria-pressed', String(mood === b.id));
-  $('side').style.setProperty('--lakeTone', getComputedStyle($(mood)).getPropertyValue('--tone'));
-  const oldName = places[lakeSpot][0];
-  const name = lakeNames[mood];
-  places[lakeSpot][0] = $('lakeView').textContent = $('places').children[lakeSpot].textContent = name;
-  if ($('spot').textContent === oldName) $('spot').textContent = name;
+
   renderer.shadowMap.needsUpdate = needs = true;
 }
 for (const b of $('lighting').children) {
   b.onclick = () => {
-    beforeLane=undefined;
+
     if (mood !== b.id) {
       mood = b.id;
       try{sessionStorage.setItem('chunlai18-light', mood)}catch{}
@@ -119,7 +114,6 @@ for (const b of $('lighting').children) {
     if (compact.matches) panel(false);
   };
 }
-$('lakeView').onclick = () => { unfollow(); jump(lakeSpot); };
 
 let clock = 0;
 let then = performance.now();
@@ -130,8 +124,9 @@ let trace;
 let move = null;
 
 function size() {
-  if(exporting)return;
-  if(steady)renderer.setPixelRatio(Math.min(devicePixelRatio,1.1,Math.sqrt(1440000/Math.max(1,innerHeight*innerWidth))));
+
+  const limit=steady?2073600:4200000;
+  renderer.setPixelRatio(Math.min(steady?devicePixelRatio:Math.max(1.35,devicePixelRatio),1.75,Math.sqrt(limit/Math.max(1,innerHeight*innerWidth))));
   renderer.setSize(innerWidth, innerHeight);
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
@@ -151,7 +146,11 @@ let drag = null;
 
 let timer;
 let high = true;
-let unfollow = () => {};
+const unfollow=()=>panel(false);
+$('aerial').onclick=()=>{
+  if (!explore) {mode(false);return}
+  clock=0;$('play').click()
+};
 
 function toast(text) {
   clearTimeout(timer);
@@ -162,6 +161,7 @@ function toast(text) {
 function stop() { keys.clear(); velocity.setScalar(0); wheel.setScalar(0); drag = null; }
 function pause() { playing = false; $('play').textContent = clock >= seconds ? '↻ 重播' : clock ? '▶ 继续' : '▶ 航拍'; }
 function manual() {
+  document.body.classList.remove('airborne');$('aerial').classList.remove('on');$('aerial').textContent='航拍镜头';
   if (!explore || move || fly) {
     const dir = cam.getWorldDirection(new V());
     controls.target.copy(cam.position).addScaledVector(dir, clamp(cam.position.y / Math.max(0.15, -dir.y), 12, 2400));
@@ -239,61 +239,54 @@ function travel(end, aim, fov, animate) {
   }
   needs = true;
 }
-function label(text, i = -1) {
-  const ref=references[photoStops.indexOf(i)];
-  const coords=ref?(ref.id==='P6'?'南门原址（':'景物坐标（')+ref.point.map(n=>n.toFixed(2)).join(', ')+'）米':'';
-  $('scope').textContent=coords||'春来高中 · 清晰漫游版';
-  $('reference').textContent=coords;
-  $('spot').textContent = text;
-  Array.from($('places').children).forEach((b, k) => b.classList.toggle('on', i === k));
-  for(const b of [...$('review').children,...$('springViews').children]) b.classList.toggle('on',i===Number(b.dataset.place));
+function label(text,i=-1) {
+ $('spot').textContent=text
+ for(const b of $('places').children)b.classList.toggle('on',i===Number(b.dataset.place))
 }
 function jump(i,animate=true){
-  selected=i;
-  const [name,x,y,a,b,h,fov,z]=places[i];
-  const aim=point(x,y,z), end=point(a,b,h);
-  if([0,1,2,13,15,16,20].includes(i)){
-    const minWidth=i===20?.71:i===1?.88:1.02;
-    end.sub(aim).multiplyScalar(clamp(minWidth/cam.aspect,1,2.45)).add(aim);
-  }
-  const photo=photoStops.indexOf(i);
-  const ref=references[photo];
-  updateLane(ref);
-  const width=((i>=lakeSpot-13&&i<lakeSpot)||Object.values(yard).includes(places[i]))?16/9:ref?.aspect ?? (photo>=8 && photo<=10 ? .75 : photo>=15 ? 16/9 : 4/3);
-  const fit=(photo<0&&!Object.values(yard).includes(places[i])&&i<lakeSpot-13)||cam.aspect>=width?fov:Math.min(108,2*Math.atan(Math.tan(fov*Math.PI/360)*width/cam.aspect)*180/Math.PI);
-  travel(end,aim,fit,animate);
-  label(name,i);
-  if(compact.matches)panel(false);
+ stopTools()
+ selected=i
+ const [name,x,y,a,b,h,fov,z]=places[i]
+ const aim=point(x,y,z),end=point(a,b,h)
+ const fit=Math.min(104,2*Math.atan(Math.tan(fov*Math.PI/360)*Math.max(1,(i===1?.92:1.09)/cam.aspect))*180/Math.PI)
+ if(!i)end.sub(aim).multiplyScalar(clamp(1.04/cam.aspect,1,1.45)).add(aim)
+ travel(end,aim,fit,animate)
+ label(name,i)
+ panel(false)
 }
-places.forEach(([name], i) => {
-  const b = document.createElement('button');
-  b.textContent = name;
-  if(photoStops.includes(i))b.hidden=true;
-  if(i>=lakeSpot-13&&i<lakeSpot){b.hidden=true;
-    const featured=document.createElement('button');featured.textContent=name;featured.dataset.place=i;
-    featured.onclick=()=>{unfollow();if(i===lakeSpot-13||i===lakeSpot-12)$('warm').click();jump(i);};$('springViews').appendChild(featured);
-  }
-  b.onclick = () => { unfollow(); jump(i); };
-  $('places').appendChild(b);
-});
+places.forEach(([name],i)=>{
+ if(!i)return
+ const b=document.createElement('button');b.textContent=name;b.dataset.place=i
+ b.onclick=()=>jump(i)
+ $('places').append(b)
+})
 
 const compact = matchMedia('(max-width:850px),(max-height:620px)');
 function panel(on) {
   $('side').hidden = !on;
+  $('menu').setAttribute('aria-expanded',String(on));
+  $('menu').textContent=on?'收起':'菜单';
+  if(on)tab28(false);
   $('menu').classList.toggle('on', on);
   document.body.classList.toggle('menuOpen', on);
 }
-compact.onchange = () => panel(!compact.matches);
-panel(!compact.matches);
+function tab28(useTools){
+ $('area').hidden=useTools;$('more').hidden=!useTools
+ $('campus').setAttribute('aria-selected',String(!useTools))
+ $('utilities').setAttribute('aria-selected',String(useTools))
+ $('side').scrollTop=0
+}
+$('campus').onclick=()=>tab28(false)
+$('utilities').onclick=()=>tab28(true)
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!document.querySelector('dialog[open]'))panel(false)
+})
+
 $('menu').onclick = () => panel($('side').hidden);
 $('orbit').onclick = () => { unfollow(); mode(false); };
 $('fly').onclick = () => { unfollow(); mode(true); };
 $('home').onclick = () => { unfollow(); jump(0); };
-$('film').onclick = () => {
-  const show = document.body.classList.toggle('timeline');
-  $('film').setAttribute('aria-pressed', show);
-  $('film').classList.toggle('on', show);
-};
+
 $('guide').onclick = () => { unfollow();pause();$('help').showModal(); stop(); };
 $('hide').onclick = $('restore').onclick = () => {
   $('restore').hidden = !document.body.classList.toggle('clean');
@@ -306,26 +299,33 @@ $('full').onclick = async () => {
     toast('当前窗口不支持全屏');
   }
 };
+// Keep the shadow shader variant across quality changes. In smooth mode skip
+// shadow draws and lookups, retaining only the already allocated atlas.
+const shadowReceivers=[];
+function setShadows(on){
+  sun.shadow.autoUpdate=on;
+  sun.shadow.needsUpdate=on;
+  for(const mesh of shadowReceivers)mesh.receiveShadow=on;
+}
 function profile(){
   detailOrigin.setScalar(Infinity);treeOrigin.setScalar(Infinity);
   $('steady').classList.toggle('on',steady);
   $('steady').setAttribute('aria-pressed',String(steady));
-  renderer.setPixelRatio(high ? Math.min(devicePixelRatio, 1.65) : 0.75);
-  sun.castShadow = high;
+  $('quality').classList.toggle('on',!steady);
+  $('quality').setAttribute('aria-pressed',String(!steady));
+  setShadows(high);
   renderer.shadowMap.needsUpdate = needs = true;
-  $('quality').textContent = steady?'画质 · 录屏':high ? '画质 · 高' : '画质 · 流畅';
   size();
 }
-$('quality').onclick=()=>{steady=false;high=!high;profile()};
-$('steady').onclick=()=>{steady=!steady;high=true;profile();toast(steady?'录屏优化已开启':'已恢复高画质')};
-$('quality').textContent='画质 · 录屏';
+for(const id of ['quality','steady']) $(id).onclick=()=>{
+ const next=id==='steady';if(next===steady)return;
+ steady=next;profile();toast(steady?'漫游模式':'极致画质 · 近景精细阴影')
+};
 
 function repath() {
-  if (!model.poses) return;
-  if (beforeLane) updateLane();
-  const geo = new T.BufferGeometry().setFromPoints(
-    model.poses.filter((_, i) => i % 4 === 0).map(a => new V(a[1], a[2] + 1.4, a[3])),
-  );
+  const geo=new T.BufferGeometry().setFromPoints(poses.map(p=>new V(p[1],p[2],p[3])))
+
+
   if (trace) {
     trace.geometry.dispose();
     trace.geometry = geo;
@@ -345,28 +345,21 @@ $('route').onclick = () => {
 };
 
 function seek(t) {
-  if (!model.poses) return;
+  if(trace?.visible)$('route').click();
   if (explore) {
+    stopTools();
     unfollow();
     mode(false);
     settle();
-    explore = false;
+    document.body.classList.add('airborne');explore = false; $('aerial').classList.add('on');$('aerial').textContent='结束航拍';
     controls.enabled = false;
     $('tip').textContent = '拖动画面接管镜头　空格暂停　← / → 逐秒查看';
   }
   clock = clamp(t, 0, seconds);
-  $('tip').hidden=clock>=18;
-  const u = clock * 30;
-  const n = Math.floor(u);
-  const a = model.poses[n];
-  const b = model.poses[Math.min(n + 1, model.poses.length - 1)];
-  cam.position.fromArray(a, 1).lerp(new V().fromArray(b, 1), u - n);
-  cam.quaternion.fromArray(a, 4).slerp(new T.Quaternion().fromArray(b, 4), u - n);
-  cam.fov = T.MathUtils.lerp(a[8], b[8], u - n)+clamp((1.07-cam.aspect)*28,0,18);
-  cam.updateProjectionMatrix();
+  flight(cam,clock);
   $('at').textContent = [Math.floor(clock / 60), Math.floor(clock % 60)].map(v => String(v).padStart(2, '0')).join(':');
   $('line').value = clock;
-  const name = tourNames.filter(x => x[0] <= clock).at(-1)[1];
+  const name=tourNames.findLast(([t])=>t<=clock)[1];
   if ($('spot').textContent !== name) label(name);
   needs = true;
 }
@@ -416,7 +409,8 @@ document.addEventListener('visibilitychange', () => { stop(); then = performance
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('keydown', e => {
   if (e.altKey || e.metaKey || e.ctrlKey || document.querySelector('dialog[open]')) return;
-  if (e.target.tagName === 'SELECT' && ['ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) return;
+  if(e.target.tagName==='SELECT'||(e.target.tagName==='INPUT'&&e.target.id!=='line'))return
+  if(e.target.tagName==='BUTTON'&&e.code==='Space'&&e.target.matches(':focus-visible')&&e.target.id!=='aerial'&&e.target.id!=='play')return
   if (['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyQ', 'KeyE', 'KeyF', 'KeyR'].includes(e.code)) unfollow();
   if (['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyQ', 'KeyE'].includes(e.code)) {
     if (!fly) {
@@ -465,14 +459,13 @@ function frame(now) {
     fpsLast=0;fpsStart=0;fpsCount=0;$('fps').hidden=true
   }
   requestAnimationFrame(frame);
-  if(exporting)return;
+
   const elapsed = Math.max(0, (now - then) / 1000);
   const dt = Math.min(0.1, elapsed);
   then = now;
-  
   if (playing) {
     seek(clock + elapsed * parseFloat($('rate').value));
-    if (clock >= seconds) pause();
+    if (clock >= seconds) mode(false);
   }
   if (move) {
     const m = move;
@@ -510,13 +503,17 @@ function frame(now) {
 }
 const shadowPass=new T.WebGLRenderTarget(1,1);
 function drawWorld(){
+  // Keep depth precision on long shots without clipping the gate at eye level.
+  const clip=Math.max(.32,Math.min(8,(cam.position.y-24)*.055));
+  if(cam.near!==clip){cam.near=clip;cam.updateProjectionMatrix()}
   if (high) {
     const local = !steady && cam.position.y < 55;
-    const nearGround=local&&cam.position.y<14;const span=steady?235:nearGround?43:local?81:285;
+    const south=steady&&cam.position.y<16&&cam.position.z>-14&&cam.position.z<80&&Math.abs(cam.position.x-3)<44;
+    const nearGround=local&&cam.position.y<14;const span=steady?(south?82:235):nearGround?39:local?81:285;
     const f = cam.getWorldDirection(new V());
     f.y = 0;
     f.normalize();
-    const c = local ? cam.position.clone().addScaledVector(f, nearGround?24:39) : new V(0,0,-81);
+    const c = local ? cam.position.clone().addScaledVector(f, nearGround?24:39) : south?new V(3,0,23):new V(0,0,-81);
     c.y = 0;
     if (sun.shadow.camera.right !== span || c.distanceTo(sun.target.position) > (nearGround?11:22)) {
       positionSun(sun, c);
@@ -526,7 +523,7 @@ function drawWorld(){
     }
   }
   cam.updateMatrixWorld();
-  if(!exporting)annotate();
+  annotate();
   for (const m of plaques) m.visible=cam.position.distanceToSquared(m.userData.center)<(high?160:86)**2;
   const complete = high;
   // Populate a stationary shadow atlas from the entire campus, independently of the first viewpoint.
@@ -536,6 +533,8 @@ function drawWorld(){
     try{
       treeOrigin.setScalar(Infinity);detailOrigin.setScalar(Infinity);
       placeTrees();
+      // Street lamps do not cast shadows. Keep them out of this offscreen pass.
+      pathLights.update(false);
       renderer.setRenderTarget(shadowPass);
       renderer.render(scene,cam);
     }finally{
@@ -547,40 +546,15 @@ function drawWorld(){
   cull16();
   survey.update(complete);
   pathLights.update(mood === 'night');
-  finish(high&&(!steady||exporting));
+  finish(high&&(!steady));
 }
 
 
 
-const orderedPhotos=[photoStops[27],photoStops[24],photoStops[22],photoStops[23],photoStops[25],photoStops[26],...photoStops.slice(0,22)];
-for (const i of orderedPhotos){
- const b=document.createElement('button');
- const index=photoStops.indexOf(i),ref=references[index];
- b.textContent=(index>=22?'图 '+(index-21)+' · ':ref?'原 '+(index+1)+' · ':'')+places[i][0];
- if(ref)b.title=ref.title+'（'+ref.point.map(n=>n.toFixed(2)).join(', ')+'）米';
- b.dataset.place=i;
- b.onclick=()=>{unfollow();jump(i)};
- $('review').append(b);
+$('reset').onclick=()=>jump(selected)
+for(const id of ['guide','hide','orbit','fly','full','capture','measure','pickCoord','route']){
+ $(id).addEventListener('click',()=>panel(false))
 }
-$('reset').onclick=()=>{unfollow();jump(selected)};
-let demo=0;
-unfollow=()=>{
- clearInterval(demo);demo=0;
- $('steps').classList.remove('on');
- $('steps').textContent='分区演示';
-};
-$('steps').onclick=()=>{
- if(demo)return unfollow();
- const queue=[lakeSpot-7,lakeSpot-11,lakeSpot-10,lakeSpot-9,lakeSpot-8,lakeSpot-6,lakeSpot-5,lakeSpot-4,lakeSpot-2,lakeSpot-1,...orderedPhotos,0];
- $('steps').classList.add('on');
- $('steps').textContent='停止演示';
- jump(queue.shift());
- demo=setInterval(()=>{
-   if(document.hidden)return;
-   jump(queue.shift());
-   if(!queue.length)unfollow();
- },2700);
-};
 for(const [id,items] of [['trees',trees],['district',district],['people',people16]]){
  $(id).onclick=()=>{
    const on=$(id).classList.toggle('on');
@@ -602,6 +576,7 @@ $('tags').onclick=()=>{
  scene.add(ruler, pinGroup);
  let measuring = false;
  let picking = false;
+ function stopTools(){if(measuring)setMeasuring(false);if(picking)setPicking(false)}
  let startXY = null;
  let lastCopiedCoord = '';
 
@@ -725,16 +700,9 @@ $('tags').onclick=()=>{
      image.width = src.width;
      image.height = src.height;
      const ctx = image.getContext('2d');
-     finish(high&&!steady);
+     drawWorld();
      ctx.drawImage(src, 0, 0);
      const title = $('spot').textContent + (explore ? ' · 自由视角' : ' · ' + clock.toFixed(2) + ' 秒');
-     const scale = Math.max(1, image.width / 1280);
-     ctx.scale(scale, scale);
-     ctx.font = '16px Microsoft YaHei, sans-serif';
-     ctx.fillStyle = '#102936e0';
-     ctx.fillRect(16, 16, ctx.measureText(title).width + 32, 40);
-     ctx.fillStyle = '#fff';
-     ctx.fillText(title, 32, 42);
      image.toBlob(blob => {
        if (!blob) return;
        const a = document.createElement('a');
@@ -745,65 +713,13 @@ $('tags').onclick=()=>{
      }, 'image/png');
    };
 
-const exportDialog=$('exportDialog')
-function endTour(){
- if(exporting){cancelExport=true;return}
- exportDialog.close()
-}
-$('cancelTour').onclick=endTour
-exportDialog.oncancel=e=>{e.preventDefault();endTour()}
-exportDialog.onclose=()=>{
- const link=$('saveTour')
- if(link.hasAttribute('href'))URL.revokeObjectURL(link.href)
- link.removeAttribute('href');link.hidden=true
-}
-async function exportTour(){
- if(exporting)return
- unfollow();stop();pause()
- if(move)manual()
- const old={p:cam.position.clone(),q:cam.quaternion.clone(),fov:cam.fov,steady,high,
-  trace:trace?.visible,ruler:ruler.visible,pin:pinGroup.visible}
- if(trace)trace.visible=false
- ruler.visible=false;pinGroup.visible=false
- const bar=$('exportBar'),status=$('exportText'),button=$('cancelTour'),link=$('saveTour')
- button.textContent='取消';status.textContent='正在准备画面…';link.hidden=true;bar.hidden=false;bar.value=0
- exportDialog.showModal()
- cancelExport=false;exporting=true;steady=true;high=true
- document.body.classList.add('exporting')
- try{
-  const blob=await encodeTour(canvas,seconds,(width,height)=>{
-   renderer.setPixelRatio(1);renderer.setSize(width,height,false)
-   cam.aspect=width/height;sun.castShadow=true
-   detailOrigin.setScalar(Infinity);treeOrigin.setScalar(Infinity)
-   renderer.shadowMap.needsUpdate=true
-  },t=>{
-   const u=t*30,i=Math.floor(u),a=poses[i],b=poses[i+1]
-   cam.position.fromArray(a,1).lerp(new V().fromArray(b,1),u-i)
-   cam.quaternion.fromArray(a,4).slerp(new T.Quaternion().fromArray(b,4),u-i)
-   cam.fov=T.MathUtils.lerp(a[8],b[8],u-i);cam.updateProjectionMatrix()
-   if(mood==='snow')flakes.setTime(t)
-   drawWorld()
-  },(i,n,w,h,hz)=>{
-   bar.value=i/n
-   status.textContent=w+' × '+h+' · '+hz+' 帧/秒　'+Math.floor(i*100/n)+'%　请保留此页面'
-  },()=>cancelExport)
-  if(!blob){exportDialog.close();return null}
-  link.href=URL.createObjectURL(blob);link.download='春来高中-19-'+$('lighting').querySelector('[aria-pressed="true"]').textContent+'-航拍.mp4'
-  link.hidden=false;status.textContent='航拍已生成，点击下方链接保存。'
-  return blob
- }catch(e){status.textContent='导出失败，'+e.message;console.error(e)}
- finally{
-  exporting=false;document.body.classList.remove('exporting')
-  bar.hidden=true;button.textContent='关闭'
-  if(trace)trace.visible=old.trace
-  ruler.visible=old.ruler;pinGroup.visible=old.pin
-  cam.position.copy(old.p);cam.quaternion.copy(old.q);cam.fov=old.fov
-  steady=old.steady;high=old.high;profile();then=performance.now()
- }
-}
-$('exportTour').onclick=exportTour
-
 function surface(name){
+ if(name.startsWith('C28_'))return /pane|glaze/.test(name)?5:/steel|grey/.test(name)?6:/stone2|cream2/.test(name)?28:0;
+ if(name.startsWith('C26_slab'))return 27;
+ if(/^C26_(bronze|coal|trim|copper)$/.test(name))return 18;
+ if(/^C26_(stone|carve|border|coping|basalt)$/.test(name))return 28;
+ if(name==='aluminium')return 26;
+ if(name.startsWith('Stone20_'))return 25;
  if(['brass15','ink15','copper15'].includes(name))return 18;
  if(['opal15','electric15'].includes(name))return 16;
  if(['basin15','aqua15','water14','foam14'].includes(name))return 22;
@@ -929,7 +845,7 @@ function updateDetailGroups(){
   let used=0;
   for(let i=0;i<transforms.length;i++){
    const m=transforms[i];v.setFromMatrixPosition(m)
-   const distance=baking?45:v.distanceTo(cam.position)/(steady&&!exporting?.76:rich?1:.67);
+   const distance=baking?45:v.distanceTo(cam.position)/(steady?.76:rich?1:.67);
    let every=1;
    if(distance>cut){
     if(!retain)continue;
@@ -958,10 +874,10 @@ function placeTrees(){
    const add=(m,fallback)=>{
     temp.setFromMatrixPosition(m);
     const d=baking?95:temp.distanceTo(cam.position);
-    const threshold16=steady&&!exporting?125:(typeof high==='undefined'||high)?174:108;
+    const threshold16=steady?125:(typeof high==='undefined'||high)?174:108;
     if(group.middle&&d>=threshold16||group.distant&&d<threshold16)return;
     if(d>Math.max(187,cam.position.y*2.6+160))return;
-    const nearLimit=steady&&!exporting?30:(typeof high==='undefined'||high)?54:27; if((fallback&&d<nearLimit)||(closeOnly&&d>=nearLimit))return;
+    const nearLimit=steady?30:(typeof high==='undefined'||high)?54:27; if((fallback&&d<nearLimit)||(closeOnly&&d>=nearLimit))return;
     for(const obj of meshes)obj.setMatrixAt(n,m);
     n++;
    };
@@ -1004,7 +920,7 @@ async function boot(){
   const mat=new T.MeshStandardMaterial({name:m.name,color:0xffffff,side:T.DoubleSide});
   if(m.alphaMode==='BLEND'&&m.name!=='backboard'){mat.transparent=true;mat.opacity=m.pbrMetallicRoughness.baseColorFactor[3];mat.depthWrite=false;mat.forceSinglePass=true;}
   if(['glassRoom14','glassGate14'].includes(m.name)){
-   mat.transparent=true;mat.opacity=m.name==='glassRoom14'?.41:.71;mat.depthWrite=false;mat.forceSinglePass=true;
+   mat.transparent=true;mat.opacity=m.name==='glassRoom14'?.36:.65;mat.depthWrite=false;mat.forceSinglePass=true;
   }
   if(m.name==='jet13'){mat.transparent=true;mat.opacity=.38;mat.depthWrite=false;}
   if(m.name==='backboard'){mat.transparent=true;mat.depthWrite=false;mat.forceSinglePass=true;}
@@ -1018,7 +934,7 @@ async function boot(){
    mat.normalScale.setScalar(m.normalTexture.scale||1);
   }
   if(m.name.startsWith('leaf')||m.name.startsWith('fern'))mat.shadowSide=T.DoubleSide;
-  detail(mat,/^(leaf|petal14|fern|green11|deep11)/.test(m.name)?'foliage':false);
+  detail(mat,/^(leaf|C26_leaf|petal14|fern|green11|deep11)/.test(m.name)?'foliage':false);
   return mat;
  });
  const buckets=gltf.meshes.map(()=>[])
@@ -1052,6 +968,7 @@ async function boot(){
    if(overflow)for(let j=transforms.length;j<capacity;j++)mesh.setColorAt(j,mat.userData.baseColor);
    mesh.receiveShadow=true;
    mesh.castShadow=!mat.transparent&&!/铭牌|外围|街区|虞城县|校名|场地|园路|球场地坪|椭圆跑道|步道|铺装|东侧窄通道|西侧内院|两侧列植区/.test(name);
+   if(/乔灌木层|棕榈组团/.test(name))trees.push(mesh);
    if(name.startsWith('乔木')||name.startsWith('塔边 · 乔木')){
     trees.push(mesh);mesh.layers.enable(4);
     let group=treeGroups.find(group=>group.transforms===transforms);
@@ -1063,35 +980,44 @@ async function boot(){
     plaques.push(mesh);
    }else{
     if(/^(外围街区|16 · 北岸住宅)/.test(name))district.push(mesh);
-    if(name.startsWith('16 · 课间同学'))people16.push(mesh);
+    if(name.startsWith('16 · 课间同学')){people16.push(mesh);mesh.visible=false;}
     targets.push(mesh);
     mesh.layers.enable(4);
    }
    const localName=model.name||'';
-   const cut=/^15 · 书本/.test(localName)?27:/^外机 ·/.test(localName)?34:/^课桌椅/.test(localName)?36:/^(单车 ·|长椅 ·)/.test(localName)?107:/^(沿阶草|沿阶花|藤叶|紫藤 · 花序)/.test(localName)?36:/^新叶 ·/.test(localName)?55:/^(植栽 ·|海棠 · 花枝)/.test(localName)?53:0;
+   const cut=localName.includes("香樟池缘低草")?68:/^15 · 书本/.test(localName)?27:/^外机 ·/.test(localName)?34:/^课桌椅/.test(localName)?36:/^(单车 ·|长椅 ·)/.test(localName)?107:/^(沿阶草|沿阶花|藤叶|紫藤 · 花序)/.test(localName)?36:/^新叶 ·/.test(localName)?55:/^(植栽 ·|海棠 · 花枝)/.test(localName)?53:0;
    if(cut){
     if(!smallGroups.has(k))smallGroups.set(k,{meshes:[],transforms,cut,retain:/^(植栽 ·|海棠 · 花枝|紫藤 · 花序|新叶)/.test(localName)});
     smallGroups.get(k).meshes.push(mesh);
    }
+   if(/^(紫藤 · 花序|藤叶 ·|藤廊 · 落英|沿阶花 ·)/.test(localName))spring23.push(mesh)
    bind16(mesh);scene.add(mesh);
   }
  });
  splitFar16(scene);
+ const bank=new T.BufferGeometry()
+ bank.setAttribute('position',new T.Float32BufferAttribute(drift23.xyz,3))
+ bank.setAttribute('normal',new T.Float32BufferAttribute(drift23.norm,3))
+ bank.setIndex(drift23.idx)
+ driftMesh23=new T.Mesh(bank,new T.MeshStandardMaterial({color:0xddeaf9,roughness:.92,side:T.DoubleSide}))
+ driftMesh23.name='冬季 · 藤廊积雪'
+ driftMesh23.visible=false;driftMesh23.receiveShadow=driftMesh23.castShadow=true
+ scene.add(driftMesh23)
+ scene.traverse(obj=>{if(obj.receiveShadow)shadowReceivers.push(obj)})
  for(const [name,[l,b,z,r,t,h]] of Object.entries(BOUNDS_JSON)){
   if(!/^[ABCDG]\d+ |^南门|^椭圆/.test(name)||/^B3|^A4/.test(name))continue
   const el=document.createElement('span');el.innerText=name.startsWith('南门')?'南门':name.startsWith('椭圆')?'操场':name.startsWith('B2')||name.startsWith('A9')?'厕所':name.split(' ')[1]
   $('labels').append(el);labels.push([new T.Vector3((l+r)/2,h+1,-(b+t)/2),el])
  }
 
- const slug=location.hash.slice(1);if(slug==='NightGate'||slug==='NightGarden')mood='night';
+ const slug=location.hash.slice(1);if(slug==="SnowP3")mood="snow";if(slug==='NightGate'||slug==='NightGarden')mood='night';
  if(['Sunset','SunsetClass','SunsetGate','SunsetLake','SunsetHall'].includes(slug))mood='warm';
- const art={Overview:0,Sunset:lakeSpot-13,SunsetClass:lakeSpot-12,SunsetGate:lakeSpot-7,SunsetLake:lakeSpot,SunsetHall:lakeSpot-5,Mural16:lakeSpot-11,Camphor16:lakeSpot-10,Break16:lakeSpot-9,North16:lakeSpot-8,NightGate:lakeSpot-7,NightGarden:lakeSpot-2,Gate15:lakeSpot-7,Courtyard15:lakeSpot-6,SunCourt:lakeSpot-5,Pedal:lakeSpot-4,Studio:lakeSpot-3,P3Spring:lakeSpot-2,Approach:lakeSpot-1};
- const initial=Object.hasOwn(art,slug)?art[slug]:/^P[1-6]$/.test(slug)?photoStops[21+Number(slug[1])]:Object.hasOwn(yard,slug)?places.indexOf(yard[slug]):photoStops[Number(slug)-1];
- lighting();repath();jump(initial??lakeSpot-5,false);
+ const initial=({Overview:0,Gate:1,School:2,Garden:3,South:4,Dorm:5,Four:6,NightGarden:3,SunsetClass:6,Sunset:0})[slug];
+ lighting();repath();jump(Number.isInteger(initial)?initial:3,false);
+ pathLights.prepare(renderer,cam);
  panel(false);
  $('progress').style.width='100%';
- $('status').textContent='全校漫游 · 22 秒航拍';
- $('status').style.setProperty('--dot','#9bf6d1');
+ $('progress').hidden=true;
  requestAnimationFrame(now=>{
    then=now;
    frame(now);
@@ -1099,10 +1025,4 @@ async function boot(){
    if(location.search==='?clean')document.body.classList.add('clean');
  });
 }
-boot().catch(e=>{
- $('loadState').textContent='加载失败 · '+e.message
- $('retry').hidden=false
- $('meter').hidden=true
- console.error(e)
-});
-
+boot().catch(e=>{$('loadState').innerText='加载失败 · '+e.message;$('retry').hidden=false;console.error(e)});

@@ -23,7 +23,7 @@ export async function loadCampus(label, meter) {
     }
     try {
      watchdog()
-     const res=await fetch('./model/'+file,{signal:controller.signal,cache:attempt?'reload':'default'})
+     const res=await fetch('./model/'+file+'?v='+model.parts[i].version,{signal:controller.signal,cache:attempt?'reload':'default'})
      if(!res.ok) throw Error('HTTP '+res.status)
      const reader=res.body.getReader()
      const part=new Uint8Array(bytes)

@@ -237,9 +237,13 @@ export function atmosphere(scene,sun,fill){
     }else{
     if(uAmber>.5)sky=afterglow(d,sky);
     else {
-    sky=mix(sky,cloud+vec3(1.24,.75,.41)*pow(a,8.),opacity*.80);
-    float silk=smoothstep(.49,.78,vapour(p*vec2(.43,2.31)+.81))*smoothstep(.03,.31,y);
-    sky+=vec3(.44,.415,.38)*silk;
+    vec2 plane=d.xz/(.14+y)*1.65;
+    vec2 turb=vec2(vapour(plane*1.4+4.1),vapour(plane*1.8-2.9))-.5;
+    float mass=vapour(plane+turb*.55);
+    float smoke=smoothstep(.44,.68,mass)*smoothstep(.012,.19,y);
+    float glow=smoothstep(-.09,.11,mass-vapour(plane+turb*.55+uSun.xz*.18));
+    sky=mix(sky,vec3(.77,.879,1.06),.19);
+    sky=mix(sky,mix(vec3(.54,.65,.79),vec3(1.5,1.55,1.61),glow)+vec3(1.24,.75,.41)*pow(a,8.),smoke*.86);
 
     sky+=vec3(1.,.65,.27)*(1.-opacity*.63)*(31.*(1.-smoothstep(.017,.019,radius))+1.98*exp(-radius*31.));
     }
@@ -253,7 +257,7 @@ export function atmosphere(scene,sun,fill){
  const presets={
    // Light direction, direct colour / power, sky and ground bounce, fill.
    warm: [[-1.,.134,.118],0xff9453,3.27,0xc3caff,0xe6a391,.884],
-   day:  [[1.23,.87,1.32],0xffe4c2,4.06,0xc9e0ff,0xe1c9b2,1.53],
+   day:  [[1.23,1.18,1.32],0xffebd7,2.87,0xe1edff,0xe4d7c8,2.07],
    snow: [[-.89,.325,.41],0xffe1c1,2.96,0xd6e9ff,0xccdbed,1.86],
    night:[[-.89,.305,.41],0xa5caff,1.08,0xabcaff,0xa79ab0,.556]
  };
@@ -299,7 +303,27 @@ const facades=`
   cc*=1.02+.31*wear+.16*scuff+.19*chips;
   rough=.82+.084*scuff;
   bump=.0024*chips*closeUp;
- }else if(kind==18){
+ }else if(kind==27||kind==28){
+    float dust=noiseAt(uvM*3.85+.08*grit);
+    float bloom=noiseAt(uvM*vec2(13.,4.8)+.18*dust);
+    cc*=.86+.16*weather+.18*dust+.1*bloom+.14*chips;
+    rough=.69+.17*(dust-.5)+.09*grit;
+    bump=closeUp*(.00092*chips+.00071*grit);
+    if(kind==27){
+     vec2 a=abs(wPos.xz-vec2(2.84,28.49))-vec2(5.16,1.02);
+     vec2 b=abs(wPos.xz-vec2(2.84,34.))-vec2(13.76,2.47);
+     float ao=min(length(max(a,0.)),length(max(b,0.)));
+     float foot=min(abs(wPos.z-2.55)+max(6.6-wPos.x,0.),abs(wPos.x-6.56)+max(wPos.z,0.));
+     cc*=1.-.39*exp(-3.7*min(foot,ao));
+     cc*=1.-.13*exp(-.31*max(0.,length(wPos.xz-vec2(16.,16.))-4.1));
+     rough+=.05*weather;
+    }
+ }else if(kind==26){
+    float brush=fine(uvM*vec2(18.,530.));
+    metal=.81;rough=.21+.21*brush;
+    vec3 env22=reflectedView(wPos+.09*fn,refl,.32);
+    shine=env22*cc*(.31+.32*edge);
+  }else if(kind==18){
   cc*=.92+.11*grit;metal=.71;rough=.254+.078*grit;
   shine=reflectedView(wPos+fn*.12,refl,.2)*cc*(.36+.32*edge);
  }else if(kind==19){
@@ -308,7 +332,7 @@ const facades=`
  }else if(kind==8||kind==9){ // Original yellow pigment under a slightly weathered paint layer.
   float rain=noiseAt(uvM*vec2(5.6,.41)+.19*weather)-.5;
   float bloom=noiseAt(uvM*vec2(.25,.54))-.5;
-  if(kind==9)cc=mix(cc,vec3(.63,.295,.096),.06);
+  cc*=1.-.13*baseShade*smoothstep(.41,.7,rain+.5); if(kind==9)cc=mix(cc,vec3(.63,.295,.096),.06);
   cc*=.891+.14*weather+.17*bloom+.157*rain+.13*grit+.148*chips;
   cc=mix(cc,vec3(.083,.074,.061),baseShade*.225);
   rough=.806+.09*rain+.087*grit;
@@ -317,7 +341,7 @@ const facades=`
   vec2 plank=uvM;
   float bend16=noiseAt(uvM*vec2(2.4,.51))-.5;
   float grain16=noiseAt(vec2(plank.x*56.+bend16*3.,plank.y*2.15))-.5;
-  cc*=.91+.37*grain16+.11*weather+.08*grit;
+  cc*=.97+.26*grain16+.1*weather+.07*grit;
   rough=.53+.14*grain16; bump=.00082*grain16*closeUp;
  }else if(kind==1){ // fired brick, recessed pale mortar, staggered horizontal bond
   vec2 brick=uvM/vec2(.255,.092);
@@ -369,7 +393,7 @@ const facades=`
   vec2 warp=vec2(noiseAt(uvM*.15),noiseAt(uvM*.24+1.58))-.5;
   refl=normalize(refl+vec3(.022*warp.x,.012*warp.y,.013*(tint-.5)));
   vec3 env=reflectedView(wPos+fn*sign(dot(fn,eye))*.6,refl,.8*tint);
-  float glaze=.126+.52*pow(edge,3.6);
+  float glaze=.086+.775*pow(edge,5.);
   float shade=smoothstep(.57,.81,blinds)*smoothstep(.35,.44,fract(pane.y))*closeUp;
   cc=cc*.25+vec3(.023,.026,.029)*shade;
   if(paneSeed>.5){
@@ -404,7 +428,7 @@ const facades=`
    lamp=mix(lamp,vec3(.37,.67,.79),pavilion);
    shine+=(.09+.91*uNight+.173*uAmber)*lamp*glow*curtain*(.036+mix(occupied*.69,.048,pavilion))*(1.-.59*edge);
   }
-  rough=.187+.058*blinds;metal=.04;
+  rough=.097+.056*blinds+.034*grit;metal=.04;
   if(kind==13){diffuseColor.a=.28+.41*edge*edge;shine+=env*.18;rough=.14;}
  }else if(kind==6){ // dark anodised mullions and trunks share an ID
   if(cc.r>cc.b*1.46){
@@ -436,7 +460,7 @@ const facades=`
   bump=(.001*grit-.003*rib)*closeUp;
  }
  if(uSnow>.5&&kind!=5&&kind!=13&&kind!=16){
-  float facingUp=smoothstep(.22,.73,abs(fn.y));
+  float facingUp=smoothstep(.22,.73,fn.y);
   float tracks=noiseAt(wPos.xz*.194)+.29*fine(wPos.xz*1.12)+.11*grit;
   float cover=smoothstep(.05,.62,tracks+.39);
   if(kind==11||kind==12){
@@ -444,7 +468,15 @@ const facades=`
    cover=(kind==11?.055:.29)+(kind==11?.29:.62)*smoothstep(.52,.94,tracks);
    rough=.49+.22*weather;shine+=heavens(refl)*(.013+.088*pow(edge,4.));
   }else if(wPos.y<.35&&kind!=2)cover=.37+.56*smoothstep(.13,.86,tracks);
-  cover*=facingUp;
+  if(wPos.x>7.16&&wPos.x<19.12&&abs(wPos.z+46.18+(.32+.004*(22.-wPos.x))*(22.-wPos.x))<1.61&&wPos.y<.46){
+      float side=smoothstep(.75,1.51,abs(wPos.z+46.18+(.32+.004*(22.-wPos.x))*(22.-wPos.x)));
+      float crust=.36*noiseAt(uvM*3.2)+.34*noiseAt(uvM*18.)+.24*noiseAt(uvM*51.)+.16*grit;
+      cover=.14+.46*smoothstep(.34,.78,crust)+.23*side;
+      rough=.26+.17*grit;
+      cc*=.66;
+      shine+=reflectedView(wPos+.06*fn,refl,.18)*(.039+.185*pow(edge,4.));
+    }
+    cover*=facingUp;
   cc=mix(cc,vec3(.806,.874,.949)*(.934+.107*tracks+.062*grit+.067*weather),cover);
   shine*=1.-.92*cover;metal*=1.-cover;rough=mix(rough,.948,cover);
   bump=mix(bump,.0028*grit*closeUp,cover);
@@ -460,8 +492,8 @@ const facades=`
     shine+=vec3(1.,.52,.215)*(.037+cc)*(.85*wash+bayLight*(.24+.83*abs(fn.y)));
     shine+=vec3(.12,.48,.86)*exp(-1.81*pow(abs(gate.y-2.1),2.)-wPos.y)*(.3+cc);
    }
-   vec2 garden=abs(wPos.xz-vec2(12.44,-37.14));
-   if(garden.x<6.7&&garden.y<2.6){
+   vec2 garden=abs(wPos.xz-vec2(13.14,-46.18-(.32+.004*(22.-wPos.x))*(22.-wPos.x)));
+   if(garden.x<6.1&&garden.y<2.6){
     float along=abs(mod(garden.x+1.375,2.75)-1.375);
     float dist15=length(vec2(along,garden.y-1.35));
     shine+=vec3(1.,.52,.154)*(.045+cc)*exp(-1.99*dist15-abs(wPos.y-.52)*.52)*2.5;
@@ -485,13 +517,13 @@ const facades=`
 const planting=`
  // Diffuse through the thinner edges of the canopy. The cutout atlas is
  // monochrome and carries the individual twig and leaflet brightness.
- if(uNight>.5&&abs(wPos.x-12.44)<6.7&&abs(wPos.z+37.14)<2.7)shine+=vec3(1.,.67,.49)*cc*.46;
+ if(uNight>.5&&abs(wPos.x-13.14)<6.1&&abs(wPos.z+46.18+(.32+.004*(22.-wPos.x))*(22.-wPos.x))<2.7)shine+=vec3(1.,.67,.49)*cc*.46;
  float edgeLeaf=.58+.25*noiseAt(wPos.xz*5.);
  float lightWrap=clamp(dot(fn,uSun)*.55+.55,.0,1.);
  float transmission=pow(max(dot(-eye,uSun),.0),3.);
- cc=mix(cc,vec3(dot(cc,vec3(.27,.62,.11))),.11)*vec3(.84,.89,.859);
+ cc=mix(cc,vec3(dot(cc,vec3(.27,.62,.11))),.21)*vec3(.78,.80,.74);
  cc*=.79+.33*lightWrap+.41*max(.0,fn.y)+.15*edgeLeaf+.38*fine(wPos.xz*2.8+wPos.y)+.28*fine(wPos.xz*7.7+wPos.y*4.2);
- shine=cc*(.083+lightWrap*.095+transmission*edgeLeaf*.76)*vec3(1.27,.96,.39);
+ shine=cc*(.083+lightWrap*.095+transmission*edgeLeaf*.91)*vec3(1.27,.96,.39);
  if(uSnow>.5){
   float flakes=noiseAt(wPos.xz*1.34+wPos.y*.49)+.52*fine(wPos.xz*5.31+wPos.y);
   float load=smoothstep(-.33,.49,fn.y+.91*(flakes-.37)+.19*edgeLeaf);
@@ -529,7 +561,13 @@ export function detail(mat,mode=false){
      float rough=.92,metal=0.,bump=0.;
      int kind=int(codeID+.5);
      ${code}
-     diffuseColor.rgb=max(cc,vec3(0.));`)
+     if(kind==25){
+   float pores=noiseAt(uvM*360.);
+   float damp=(1.-smoothstep(.04,.215,wPos.y))*(.48+.2*noiseAt(uvM*9.));
+   cc*=(.76+.46*noiseAt(uvM*6.))*(1.-damp);
+   rough=.48+.33*pores;
+  }
+  diffuseColor.rgb=max(cc,vec3(0.));`)
     .replace('#include <roughnessmap_fragment>',`float roughnessFactor=rough;
       #ifdef USE_ROUGHNESSMAP
        roughnessFactor = clamp(mix(rough,texture2D(roughnessMap,vRoughnessMapUv).g,.53),.11,.99);
@@ -588,7 +626,7 @@ export function createSurvey(renderer,scene){
  };
 }
 
-// Linear HDR composite. Derive contact occlusion from the viewer's logarithmic
+// Linear HDR composite. Derive contact occlusion from the viewer's perspective
 // depth so it tracks plan toggles, streaming updates and camera motion.
 export function createFinish(renderer,scene,cam,flakes){
  const gl=renderer.getContext();
@@ -602,7 +640,7 @@ export function createFinish(renderer,scene,cam,flakes){
  const pass=new T.Scene(),flat=new T.OrthographicCamera(-1,1,1,-1,0,1);
  const uniforms={
   sceneRGB:{value:frame.texture},zMap:{value:frame.depthTexture},halo:{value:haze.texture},
-  pixel:{value:new T.Vector2()},lens:{value:new T.Vector2()},logRange:{value:Math.log2(1+cam.far)},uAmber:amber,uNight:dark
+  pixel:{value:new T.Vector2()},lens:{value:new T.Vector2()},clipPlanes:{value:new T.Vector2()},uAmber:amber,uNight:dark
  };
  const shader=source=>new T.ShaderMaterial({uniforms,depthWrite:false,depthTest:false,
   vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -618,10 +656,11 @@ export function createFinish(renderer,scene,cam,flakes){
  }`);
  const resolve=shader(`
   uniform sampler2D zMap,halo;
-  uniform float logRange,uAmber,uNight;
+  uniform float uAmber,uNight;
+  uniform vec2 clipPlanes;
   uniform vec2 lens;
   vec3 atPoint(vec2 p){
-   float z=exp2(texture2D(zMap,p).r*logRange)-1.;
+   float z=clipPlanes.x*clipPlanes.y/mix(clipPlanes.y,clipPlanes.x,texture2D(zMap,p).r);
    return vec3((p*2.-1.)*lens,-1.)*z;
   }
   float contact(vec3 p){
@@ -674,6 +713,7 @@ export function createFinish(renderer,scene,cam,flakes){
   if(size.x*size.y>4200000)size.multiplyScalar(Math.sqrt(4200000/(size.x*size.y))).floor();
   frame.setSize(size.x,size.y);haze.setSize(Math.ceil(size.x/4),Math.ceil(size.y/4));
   uniforms.pixel.value.set(1/size.x,1/size.y);
+  uniforms.clipPlanes.value.set(cam.near,cam.far);
   uniforms.lens.value.set(1/cam.projectionMatrix.elements[0],1/cam.projectionMatrix.elements[5]);
   if(!snowOnly){
    renderer.setRenderTarget(frame);renderer.render(scene,cam);
@@ -691,11 +731,7 @@ export function createPathLights(scene){
  const image=document.createElement('canvas');image.width=image.height=2048;
  const map=new T.CanvasTexture(image);
  const ctx=image.getContext('2d');
- let dirty=true;
  function bake(){
-  for(const obj of [...group.children]){
-   group.remove(obj);obj.dispose?.();obj.geometry.dispose();obj.material.dispose();
-  }
   const points=[];
   const place=(x,z,h=4.8)=>points.push([x,h,z]);
 
@@ -752,12 +788,15 @@ export function createPathLights(scene){
     }`
   }));
   group.add(pole,lantern,halos);
-  map.needsUpdate=true;dirty=false;
+  map.needsUpdate=true;
  }
  return {
-  
+  prepare(renderer,camera){
+   bake();
+   renderer.initTexture(map);
+   renderer.compile(group,camera,scene);
+  },
   update(enabled){
-   if(enabled&&dirty)bake();
    group.visible=enabled;pools.value=enabled?map:null;
   }
  };
@@ -802,7 +841,7 @@ export function createSnowfall(){
    varying float alpha,distanceZ;
    void main(){
     #include <logdepthbuf_fragment>
-    if(manualDepth&&log2(1.+distanceZ)>texture2D(depthAtlas,gl_FragCoord.xy/size).r*range)discard;
+    if(manualDepth&&gl_FragCoord.z>texture2D(depthAtlas,gl_FragCoord.xy/size).r)discard;
     float f=length((gl_PointCoord-.5)*vec2(2.06,1.83));
     gl_FragColor=vec4(.978,.994,1.,alpha*(1.-smoothstep(.18,1.,f)));
    }`
@@ -826,5 +865,3 @@ export function createSnowfall(){
   }
  };
 }
-
-

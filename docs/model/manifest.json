@@ -1,74 +1,101 @@
 {
-  "sha256": "2ec39b48c854310ffbb03e3c25d0fce9f9cd44097a84a9ffb0d1c101ac9ed271",
-  "bytes": 242068988,
+  "sha256": "c14278073805d41d053c46b0dc7e72046bf09543a4026d1e42877bce43c28348",
+  "bytes": 280617788,
   "parts": [
     {
       "file": "campus-01.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "6f4c0d790472"
     },
     {
       "file": "campus-02.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "07dc94fc205f"
     },
     {
       "file": "campus-03.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "f6cb5e5327be"
     },
     {
       "file": "campus-04.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "c5b0e2e34792"
     },
     {
       "file": "campus-05.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "c22855e30e5e"
     },
     {
       "file": "campus-06.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "85f959a140d8"
     },
     {
       "file": "campus-07.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "b883704bb5ff"
     },
     {
       "file": "campus-08.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "dc4b96433e6c"
     },
     {
       "file": "campus-09.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "ce405ec7f7cc"
     },
     {
       "file": "campus-10.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "0f672bf5c170"
     },
     {
       "file": "campus-11.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "8cdd17c49a20"
     },
     {
       "file": "campus-12.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "6f0fe63922f8"
     },
     {
       "file": "campus-13.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "aa86ee94138f"
     },
     {
       "file": "campus-14.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "4c314a691fc2"
     },
     {
       "file": "campus-15.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "75565d100ffc"
     },
     {
       "file": "campus-16.bin",
-      "bytes": 6291456
+      "bytes": 6291456,
+      "version": "6c5cb0b3400f"
     },
     {
       "file": "campus-17.bin",
-      "bytes": 6135139
+      "bytes": 6291456,
+      "version": "14490db6d9db"
+    },
+    {
+      "file": "campus-18.bin",
+      "bytes": 6291456,
+      "version": "77a50e6c5fdc"
+    },
+    {
+      "file": "campus-19.bin",
+      "bytes": 6053816,
+      "version": "8094412990a1"
     }
   ]
 }
