@@ -4,6 +4,7 @@
 
 | 版本 | 内容 |
 | --- | --- |
+| [第三版](https://github.com/vertox-07/Chunlai-3D/releases/tag/v3) | [Windows 独立版](https://github.com/vertox-07/Chunlai-3D/releases/download/v3/ChunlaiWalk-v3-Win64.zip) · [完整 UE 5.9 工程](https://github.com/vertox-07/Chunlai-3D/releases/download/v3/ChunlaiWalk-v3-Project.zip) · [操作与构建](ChunlaiWalk/README.md) |
 | [第二版](https://github.com/vertox-07/Chunlai-3D/releases/tag/v2) | 第 30 版校园模型，提供 Blender 源文件、GLB 和网页漫游 |
 | [第一版](https://github.com/vertox-07/Chunlai-3D/releases/tag/v19) | 第 19 版校园模型，沿用原下载地址 |
 
@@ -31,3 +32,4 @@
 漫游控制、界面和着色器改编自 [ZYKJ-3D](https://github.com/Shanguier/zykj-3d)，保留[原项目许可与声明](src/LICENSE-ZYKJ.txt)。渲染使用 [Three.js](https://threejs.org/)（[MIT 许可](src/LICENSE-THREE.txt)）。
 
 原创代码采用 [MIT](LICENSE) 许可。原创校园模型和文档采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可，署名 vertox-07 并附本仓库链接。第三方素材保留各自的许可。
+

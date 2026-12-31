@@ -1,0 +1,11 @@
+float2 p=World.xy-float2(284.,3745.);
+float2 a=float2(clamp(round(p.x/21.8),-16.,16.)*21.8,p.y*0.);
+float2 b=float2(clamp(round(p.x/125.),-3.,3.)*125.,26.);
+float2 qa=p-a, qb=p-b;
+float da=length(qa),db=length(qb);
+float x=da*.46-Tick*9.+a.x*.082,y=db*.38-Tick*8.5+b.x;
+float pa=exp(-da*.058),pb=exp(-db*.06);
+float2 wind=float2(p.x*.24+p.y*.080-Tick*3.2,p.y*.31-p.x*.19+Tick*4.6);
+float height=.56*sin(x)*pa+.67*sin(y)*pb+.22*sin(wind.x)+.19*cos(wind.y);
+float2 slope=.39*cos(x)*pa*qa/max(da,.1)+.47*cos(y)*pb*qb/max(db,.1)+.12*float2(cos(wind.x),sin(wind.y));
+float foam=saturate(pa*pa+pb*pb)*(.65+.17*cos(wind.x*3.+wind.y*5.)+.13*sin(p.y*2.+Tick*11.));
