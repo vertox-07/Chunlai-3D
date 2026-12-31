@@ -8,7 +8,19 @@
 | [第二版](https://github.com/vertox-07/Chunlai-3D/releases/tag/v2) | 第 30 版校园模型，提供 Blender 源文件、GLB 和网页漫游 |
 | [第一版](https://github.com/vertox-07/Chunlai-3D/releases/tag/v19) | 第 19 版校园模型，沿用原下载地址 |
 
+## 第三版 · UE 校园漫游
+
+![中心花园的凉亭与花廊](previews/pavilion.jpg)
+
+| 教学楼与球场俯瞰 | 雪中校园全景 |
+| :---: | :---: |
+| ![教学楼和球场](previews/campus.jpg) | ![雪中校园](previews/snow.jpg) |
+| **南门夜景** | **校园驾驶与车辆展示** |
+| ![夜色中的春来高中南门](previews/gate.jpg) | ![校园道路上的剪刀门跑车](previews/car.jpg) |
+
 ## 第二版 · 网页漫游
+
+![第 30 版中心花园俯视图](previews/garden.jpg)
 
 第 30 版按航拍图重画中心花园的绿岛和铺地，修正凉亭的朝向、大小和位置，并把三条花廊改为斜向连接西北侧大路、餐厅方向和五号楼前。具体尺寸和遮挡部分按照片估算。网页首次加载约 119 MB，建议使用开启硬件加速的 Chrome 或 Edge。
 
